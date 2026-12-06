@@ -44,6 +44,7 @@
   --radius-card: 0.9rem;
   --radius-control: 0.75rem;
   --sidebar-width: 16rem;
+  --sidebar-collapsed-width: 5.75rem;
 
   --bs-body-font-family: "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --bs-body-color: var(--ieee-navy);
@@ -142,8 +143,10 @@ textarea {
   display: flex;
   flex-direction: column;
   left: 0;
+  overflow-x: hidden;
   position: fixed;
   top: 0;
+  transition: width 180ms ease;
   width: var(--sidebar-width);
   z-index: 1040;
 }
@@ -176,12 +179,34 @@ textarea {
   color: var(--white);
 }
 
+.sidebar-toggle {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 0.55rem;
+  color: rgba(255, 255, 255, 0.9);
+  flex: 0 0 auto;
+  height: 2rem;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  width: 2rem;
+}
+
+.sidebar-toggle:hover,
+.sidebar-toggle:focus {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--white);
+}
+
 .sidebar-brand {
   align-items: center;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   gap: 0.75rem;
-  padding: 1.25rem;
+  min-height: 5.5rem;
+  padding: 1rem 0.9rem;
 }
 
 .sidebar-logo {
@@ -192,6 +217,11 @@ textarea {
   height: 3rem;
   object-fit: cover;
   width: 3rem;
+}
+
+.sidebar-brand-text {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .sidebar-eyebrow {
@@ -217,13 +247,30 @@ textarea {
 }
 
 .sidebar-nav .nav-link {
+  align-items: center;
   border-radius: 0.6rem;
   color: var(--white);
-  display: block;
+  display: flex;
   font-size: 0.875rem;
   font-weight: 600;
+  gap: 0.75rem;
+  min-height: 2.5rem;
   padding: 0.55rem 0.75rem;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nav-icon {
+  flex: 0 0 1.25rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-nav .nav-link:hover,
@@ -268,13 +315,18 @@ textarea {
 }
 
 .sidebar-signout {
+  align-items: center;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 0.6rem;
   color: var(--white);
+  display: inline-flex;
   font-size: 0.875rem;
   font-weight: 600;
+  gap: 0.75rem;
+  justify-content: flex-start;
   margin-top: 0.75rem;
+  min-height: 2.5rem;
   padding: 0.4rem 0.75rem;
   transition: background-color 0.15s ease;
   width: 100%;
@@ -344,6 +396,66 @@ textarea {
   width: 100%;
 }
 
+/* Desktop collapsible drawer: icons-only, logo remains visible */
+@media (min-width: 992px) {
+  .sidebar-collapsed .d-lg-block > .app-sidebar {
+    width: var(--sidebar-collapsed-width);
+  }
+
+  .sidebar-collapsed .app-main {
+    margin-left: var(--sidebar-collapsed-width);
+  }
+
+  .sidebar-collapsed .sidebar-brand {
+    flex-direction: column;
+    gap: 0.6rem;
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .sidebar-collapsed .sidebar-brand-text,
+  .sidebar-collapsed .sidebar-user-name,
+  .sidebar-collapsed .sidebar-user-email,
+  .sidebar-collapsed .sidebar-user-unit {
+    display: none;
+  }
+
+  .sidebar-collapsed .nav-label {
+    border: 0;
+    clip: rect(0, 0, 0, 0);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .sidebar-collapsed .sidebar-toggle {
+    margin-left: 0;
+  }
+
+  .sidebar-collapsed .sidebar-nav .nav-link,
+  .sidebar-collapsed .sidebar-signout {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar-collapsed .sidebar-user {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .sidebar-collapsed .sidebar-logo {
+    height: 2.85rem;
+    width: 2.85rem;
+  }
+}
+
+
 .offcanvas-backdrop.show {
   opacity: 0.5;
 }
@@ -353,6 +465,7 @@ textarea {
   flex-direction: column;
   margin-left: var(--sidebar-width);
   min-height: 100vh;
+  transition: margin-left 180ms ease;
 }
 
 .app-content {

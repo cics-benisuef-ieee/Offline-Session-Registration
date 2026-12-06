@@ -86,6 +86,42 @@
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 {% if user.is_authenticated %}
 <script defer src="{% static 'js/push.js' %}"></script>
+<script>
+(function () {
+  var key = "sidebar-collapsed";
+  var desktop = window.matchMedia("(min-width: 992px)");
+
+  function apply(collapsed) {
+    document.body.classList.toggle("sidebar-collapsed", collapsed && desktop.matches);
+    document.querySelectorAll(".js-sidebar-toggle").forEach(function (btn) {
+      var isCollapsed = document.body.classList.contains("sidebar-collapsed");
+      btn.setAttribute("aria-expanded", String(!isCollapsed));
+      btn.setAttribute("aria-label", isCollapsed ? "Expand sidebar" : "Collapse sidebar");
+      btn.setAttribute("title", isCollapsed ? "Expand sidebar" : "Collapse sidebar");
+      var icon = btn.querySelector("i");
+      if (icon) {
+        icon.className = isCollapsed ? "bi bi-chevron-right" : "bi bi-chevron-left";
+      }
+    });
+  }
+
+  function stored() {
+    try { return localStorage.getItem(key) === "1"; } catch (e) { return false; }
+  }
+
+  apply(stored());
+
+  document.addEventListener("click", function (event) {
+    var btn = event.target.closest(".js-sidebar-toggle");
+    if (!btn || !desktop.matches) return;
+    var next = !document.body.classList.contains("sidebar-collapsed");
+    try { localStorage.setItem(key, next ? "1" : "0"); } catch (e) {}
+    apply(next);
+  });
+
+  desktop.addEventListener("change", function () { apply(stored()); });
+})();
+</script>
 {% endif %}
 {% block extra_js %}{% endblock %}
 </body>
