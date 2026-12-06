@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>
+    This action uses the normal review rules. Only pending, non-deleted requests will be changed.
+    Requests that conflict or are no longer pending are reported as failures.
+</p>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% for obj in queryset %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="apply" value="1">
+    <div class="submit-row">
+        <input type="submit" class="default" value="{{ submit_label }}">
+        <a href="{% url 'admin:bookings_sessionrequest_changelist' %}" class="button cancel-link">Cancel</a>
+    </div>
+</form>
+{% endblock %}

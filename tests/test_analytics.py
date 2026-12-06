@@ -237,8 +237,10 @@ def test_xlsx_export_matches_the_filtered_rows(
     )
 
     workbook = load_workbook(BytesIO(response.content))
-    sheet = workbook.active
-    assert sheet.title == "Session requests"
+    assert workbook.sheetnames[0] == "Summary"
+    assert "All requests" in workbook.sheetnames
+
+    sheet = workbook["All requests"]
     assert [cell.value for cell in sheet[1]] == [
         "ID",
         "Title",
@@ -254,8 +256,25 @@ def test_xlsx_export_matches_the_filtered_rows(
     ]
     assert sheet.max_row == 3
 
+    summary = workbook["Summary"]
+    assert [cell.value for cell in summary[1]] == [
+        "Track (Unit)", "Total", "Pending", "Approved", "Rejected", "Cancelled", "Total minutes"
+    ]
+    # One track row + ALL TRACKS row
+    assert summary.max_row == 3
+    all_row = [cell.value for cell in summary[summary.max_row]]
+    assert all_row[0] == "ALL TRACKS"
+    assert all_row[1] == 2
+
+    # Per-track sheet exists and contains the rows for that unit.
+    track_sheets = [name for name in workbook.sheetnames if name not in {"Summary", "All requests"}]
+    assert len(track_sheets) == 1
+    track_sheet = workbook[track_sheets[0]]
+    assert track_sheet.max_row == 3
+
     filtered = client.get(reverse("export_requests_xlsx"), {"status": "approved"})
-    filtered_sheet = load_workbook(BytesIO(filtered.content)).active
+    filtered_wb = load_workbook(BytesIO(filtered.content))
+    filtered_sheet = filtered_wb["All requests"]
     assert filtered_sheet.max_row == 2
     assert filtered_sheet.cell(row=2, column=2).value == "Approved export"
 

@@ -1,10 +1,15 @@
 from django import forms
 from django.contrib import admin
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import render
 
 from .models import BookingSeries, RequestStatusHistory, SessionRequest
-from .services import delete_session_request, restore_session_request
+from .services import (
+    approve_session_request,
+    delete_session_request,
+    reject_session_request,
+    restore_session_request,
+)
 
 
 class DeletionFilter(admin.SimpleListFilter):
@@ -87,7 +92,12 @@ class SessionRequestAdmin(admin.ModelAdmin):
         "updated_at",
     ]
     inlines = [RequestStatusHistoryInline]
-    actions = ["soft_delete_selected", "restore_selected"]
+    actions = [
+        "approve_selected_requests",
+        "reject_selected_requests",
+        "soft_delete_selected",
+        "restore_selected",
+    ]
 
     def has_add_permission(self, request):
         return False
@@ -109,6 +119,9 @@ class SessionRequestAdmin(admin.ModelAdmin):
 
     def get_actions(self, request):
         actions = super().get_actions(request)
+        if not (request.user.is_superuser or getattr(request.user, "is_officer", False)):
+            actions.pop("approve_selected_requests", None)
+            actions.pop("reject_selected_requests", None)
         if not request.user.is_superuser:
             actions.pop("soft_delete_selected", None)
             actions.pop("restore_selected", None)
@@ -152,6 +165,72 @@ class SessionRequestAdmin(admin.ModelAdmin):
         }
         return render(request, "admin/bookings/soft_delete.html", context)
 
+    @admin.action(description="Approve selected pending requests")
+    def approve_selected_requests(self, request, queryset):
+        approved = 0
+        failed = 0
+        for request_id in queryset.filter(
+            status=SessionRequest.Status.PENDING,
+            deleted_at__isnull=True,
+        ).values_list("pk", flat=True):
+            try:
+                approve_session_request(request_id=request_id, reviewer=request.user)
+            except (PermissionDenied, ValidationError):
+                failed += 1
+            else:
+                approved += 1
+        self.message_user(
+            request,
+            f"{approved} request(s) approved."
+            + (f" {failed} request(s) could not be approved." if failed else ""),
+        )
+
+    @admin.action(description="Reject selected pending requests")
+    def reject_selected_requests(self, request, queryset):
+        pending = queryset.filter(
+            status=SessionRequest.Status.PENDING,
+            deleted_at__isnull=True,
+        )
+        if "apply" in request.POST:
+            form = SoftDeleteForm(request.POST)
+            if form.is_valid():
+                reason = form.cleaned_data["reason"]
+                rejected = 0
+                failed = 0
+                for request_id in pending.values_list("pk", flat=True):
+                    try:
+                        reject_session_request(
+                            request_id=request_id,
+                            reviewer=request.user,
+                            reason=reason,
+                        )
+                    except (PermissionDenied, ValidationError):
+                        failed += 1
+                    else:
+                        rejected += 1
+                self.message_user(
+                    request,
+                    f"{rejected} request(s) rejected."
+                    + (f" {failed} request(s) could not be rejected." if failed else ""),
+                )
+                return None
+        else:
+            form = SoftDeleteForm()
+            form.fields["reason"].label = "Rejection reason"
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Reject selected pending requests",
+            "form": form,
+            "queryset": pending,
+            "opts": self.model._meta,
+            "action_checkbox_name": admin.helpers.ACTION_CHECKBOX_NAME,
+            "action_name": "reject_selected_requests",
+            "submit_label": "Reject selected requests",
+            "reason_label": "Rejection reason",
+        }
+        return render(request, "admin/bookings/review_action.html", context)
+
     @admin.action(description="Restore selected requests")
     def restore_selected(self, request, queryset):
         restored = 0
@@ -164,7 +243,7 @@ class SessionRequestAdmin(admin.ModelAdmin):
                     request_id=request_id,
                     actor=request.user,
                 )
-            except ValidationError:
+            except (PermissionDenied, ValidationError):
                 failed += 1
             else:
                 restored += 1

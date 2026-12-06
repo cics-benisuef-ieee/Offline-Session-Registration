@@ -928,6 +928,31 @@ def _xlsx_row(session_request):
     ]
 
 
+def _autosize_sheet(sheet, widths):
+    for index, width in enumerate(widths, start=1):
+        sheet.column_dimensions[sheet.cell(row=1, column=index).column_letter].width = width
+
+
+def _sheet_title(name):
+    # Excel worksheet titles are max 31 chars and cannot contain: \ / ? * [ ]
+    cleaned = "".join(
+        "_" if char in '\\/?*[]:' else char for char in str(name)
+    ).strip() or "Track"
+    return cleaned[:31]
+
+
+def _track_summary_row(track_name, rows):
+    return [
+        track_name,
+        len(rows),
+        sum(1 for row in rows if row.status == SessionRequest.Status.PENDING),
+        sum(1 for row in rows if row.status == SessionRequest.Status.APPROVED),
+        sum(1 for row in rows if row.status == SessionRequest.Status.REJECTED),
+        sum(1 for row in rows if row.status == SessionRequest.Status.CANCELLED),
+        sum(int((row.end_at - row.start_at).total_seconds() // 60) for row in rows),
+    ]
+
+
 @login_required
 def export_requests_xlsx(request):
     _require_reviewer(request.user)
@@ -936,21 +961,58 @@ def export_requests_xlsx(request):
         "requesting_unit", "place", "submitted_by", "reviewer"
     )
     visible = filter_requests(visible, request.GET, is_reviewer=True)
+    rows = list(visible)
 
     workbook = Workbook()
-    sheet = workbook.active
-    sheet.title = "Session requests"
-    sheet.append(_xlsx_headers())
-    for cell in sheet[1]:
+    # Remove default sheet; we create explicit, named sheets.
+    workbook.remove(workbook.active)
+
+    summary = workbook.create_sheet("Summary", 0)
+    summary.append(["Track (Unit)", "Total", "Pending", "Approved", "Rejected", "Cancelled", "Total minutes"])
+    for cell in summary[1]:
         cell.font = Font(bold=True)
-    sheet.freeze_panes = "A2"
+    summary.freeze_panes = "A2"
 
-    for session_request in visible:
-        sheet.append(_xlsx_row(session_request))
+    grouped = {}
+    for row in rows:
+        key = str(row.requesting_unit)
+        grouped.setdefault(key, []).append(row)
 
-    widths = [38, 32, 28, 24, 18, 18, 14, 28, 24, 18, 40]
-    for index, width in enumerate(widths, start=1):
-        sheet.column_dimensions[sheet.cell(row=1, column=index).column_letter].width = width
+    for track_name in sorted(grouped):
+        summary.append(_track_summary_row(track_name, grouped[track_name]))
+    summary.append(_track_summary_row("ALL TRACKS", rows))
+    for cell in summary[summary.max_row]:
+        cell.font = Font(bold=True)
+    _autosize_sheet(summary, [34, 10, 10, 10, 10, 10, 14])
+
+    all_sheet = workbook.create_sheet("All requests")
+    all_sheet.append(_xlsx_headers())
+    for cell in all_sheet[1]:
+        cell.font = Font(bold=True)
+    all_sheet.freeze_panes = "A2"
+    for session_request in rows:
+        all_sheet.append(_xlsx_row(session_request))
+    _autosize_sheet(all_sheet, [38, 32, 28, 24, 18, 18, 14, 28, 24, 18, 40])
+
+    used_titles = {sheet.title for sheet in workbook.worksheets}
+    for track_name in sorted(grouped):
+        base = _sheet_title(track_name)
+        title = base
+        suffix = 2
+        while title in used_titles:
+            tail = f" {suffix}"
+            title = f"{base[: 31 - len(tail)]}{tail}"
+            suffix += 1
+        used_titles.add(title)
+
+        sheet = workbook.create_sheet(title)
+        sheet.append(_xlsx_headers())
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+        sheet.freeze_panes = "A2"
+        for session_request in grouped[track_name]:
+            sheet.append(_xlsx_row(session_request))
+        _autosize_sheet(sheet, [38, 32, 28, 24, 18, 18, 14, 28, 24, 18, 40])
 
     buffer = BytesIO()
     workbook.save(buffer)

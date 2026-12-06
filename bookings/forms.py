@@ -52,6 +52,15 @@ class SessionRequestForm(forms.Form):
         if user and user.is_superuser:
             self.fields["requesting_unit"].queryset = Unit.objects.filter(is_active=True)
             self.fields["requesting_unit"].required = True
+            self.fields["mark_approved"] = forms.BooleanField(
+                required=False,
+                initial=True,
+                label="Mark as approved (register past session)",
+                help_text=(
+                    "Admins can record a session that already happened. "
+                    "When enabled, the request is saved as approved and past start times are allowed."
+                ),
+            )
         else:
             self.fields.pop("requesting_unit", None)
 
@@ -80,8 +89,13 @@ class SessionRequestForm(forms.Form):
         start_at = datetime.combine(on_date, start_time, tzinfo=tz)
         end_at = start_at + timedelta(minutes=int(duration))
 
+        allow_past = bool(
+            self.user
+            and self.user.is_superuser
+            and cleaned.get("mark_approved")
+        )
         try:
-            _validate_request_time(place, start_at, end_at)
+            _validate_request_time(place, start_at, end_at, allow_past=allow_past)
         except ValidationError as exc:
             raise forms.ValidationError(exc.messages) from exc
 
@@ -90,6 +104,7 @@ class SessionRequestForm(forms.Form):
         return cleaned
 
     def save(self, user):
+        mark_approved = bool(self.cleaned_data.get("mark_approved"))
         return create_session_request(
             user=user,
             requesting_unit=self.cleaned_data.get("requesting_unit"),
@@ -98,6 +113,8 @@ class SessionRequestForm(forms.Form):
             end_at=self.cleaned_data["end_at"],
             title=self.cleaned_data["title"],
             purpose=self.cleaned_data["purpose"],
+            allow_past=mark_approved,
+            auto_approve=mark_approved,
         )
 
 

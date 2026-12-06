@@ -124,7 +124,7 @@ A treasurer is an officer, not a separate role. There is no public attendee acco
 - A request has a place, date, start time, duration, requesting unit, title, and purpose.
 - Start times align to 30-minute slots; durations are 30–240 minutes in 30-minute increments.
 - Requests must be on one date, inside the place's opening hours, and not on a closure date.
-- A request cannot start in the past.
+- A request cannot start in the past for normal users. Admins may register past sessions (marked approved) to keep historical records.
 - Rejected and cancelled requests are terminal.
 - A cancellation of an approved request requires a reason.
 - Emails are disabled; in-app notifications and browser pushes are deferred until the database

@@ -37,7 +37,7 @@ def _ensure_aware(value):
     return value
 
 
-def _validate_request_time(place, start_at, end_at):
+def _validate_request_time(place, start_at, end_at, *, allow_past=False):
     start_at = _ensure_aware(start_at)
     end_at = _ensure_aware(end_at)
 
@@ -53,7 +53,7 @@ def _validate_request_time(place, start_at, end_at):
         raise ValidationError("Sessions must start and end on the same date.")
     if local_start.minute % SLOT_MINUTES or local_start.second or local_start.microsecond:
         raise ValidationError("Start time must align to a 30-minute slot.")
-    if start_at < timezone.now():
+    if not allow_past and start_at < timezone.now():
         raise ValidationError("The requested start time is in the past.")
     if local_start.time() < place.opening_time:
         raise ValidationError("The requested time is before the place opens.")
@@ -116,6 +116,8 @@ def create_session_request(
     title,
     purpose,
     requesting_unit=None,
+    allow_past=False,
+    auto_approve=False,
 ):
     start_at = _ensure_aware(start_at)
     end_at = _ensure_aware(end_at)
@@ -126,7 +128,9 @@ def create_session_request(
     if not purpose.strip():
         raise ValidationError("A purpose is required.")
 
-    _validate_request_time(place, start_at, end_at)
+    allow_past = bool(allow_past and user.is_superuser)
+    auto_approve = bool(auto_approve and (user.is_superuser or user.is_officer))
+    _validate_request_time(place, start_at, end_at, allow_past=allow_past)
 
     session_request = SessionRequest.objects.create(
         requesting_unit=unit,
@@ -146,7 +150,31 @@ def create_session_request(
         changed_by=user,
         reason="Request created",
     )
-    notify_new_request(session_request)
+
+    if auto_approve:
+        locked_place = Place.objects.select_for_update().get(pk=place.pk)
+        conflict = SessionRequest.objects.filter(
+            place=locked_place,
+            status=SessionRequest.Status.APPROVED,
+            start_at__lt=end_at,
+            end_at__gt=start_at,
+        ).exclude(pk=session_request.pk).exists()
+        if conflict:
+            raise ValidationError("This place is already booked for that time.")
+        session_request.status = SessionRequest.Status.APPROVED
+        session_request.reviewer = user
+        session_request.reviewed_at = timezone.now()
+        session_request.save(update_fields=["status", "reviewer", "reviewed_at", "updated_at"])
+        RequestStatusHistory.objects.create(
+            request=session_request,
+            from_status=SessionRequest.Status.PENDING,
+            to_status=SessionRequest.Status.APPROVED,
+            changed_by=user,
+            reason="Registered and approved by admin" if user.is_superuser else "Registered and approved",
+        )
+        notify_decision(session_request)
+    else:
+        notify_new_request(session_request)
     return session_request
 
 
@@ -160,7 +188,13 @@ def approve_session_request(*, request_id, reviewer, notify=True):
         raise ValidationError("Only pending requests can be approved.")
 
     place = Place.objects.select_for_update().get(pk=session_request.place_id)
-    _validate_request_time(place, session_request.start_at, session_request.end_at)
+    # Admins can resolve old pending requests to keep historical records accurate.
+    _validate_request_time(
+        place,
+        session_request.start_at,
+        session_request.end_at,
+        allow_past=reviewer.is_superuser,
+    )
 
     conflict = (
         SessionRequest.objects.filter(
