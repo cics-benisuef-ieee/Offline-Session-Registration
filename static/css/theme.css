@@ -229,6 +229,11 @@ textarea {
   padding: 0.6rem 0.75rem;
 }
 
+.sidebar-user .sidebar-theme-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0.4rem 0.75rem;
+}
+
 .sidebar-toggle,
 .sidebar-theme-toggle {
   align-items: center;
@@ -355,6 +360,13 @@ textarea {
   padding: 1rem;
 }
 
+.sidebar-user-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
 .sidebar-user-name {
   font-size: 0.875rem;
   font-weight: 600;
@@ -402,7 +414,7 @@ textarea {
   font-weight: 600;
   gap: 0.75rem;
   justify-content: flex-start;
-  margin-top: 0.75rem;
+  margin-top: 0;
   min-height: 2.5rem;
   padding: 0.4rem 0.75rem;
   transition: background-color 0.15s ease, gap 220ms ease;
