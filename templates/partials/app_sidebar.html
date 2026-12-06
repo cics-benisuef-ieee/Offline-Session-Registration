@@ -88,15 +88,15 @@
         {% if user.unit %}<p class="sidebar-user-unit">{{ user.unit }}</p>{% endif %}
         <div class="sidebar-user-actions">
             <button class="sidebar-theme-toggle js-theme-toggle" type="button"
-                    aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
-                <i class="bi bi-moon-stars nav-icon" aria-hidden="true"></i>
-                <span class="nav-label">Dark mode</span>
+                    aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode" data-label-dark="Light mode" data-label-light="Dark mode">
+                <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                <span class="visually-hidden">Dark mode</span>
             </button>
-            <form method="post" action="{% url 'logout' %}" class="m-0">
+            <form method="post" action="{% url 'logout' %}" class="sidebar-signout-form m-0">
                 {% csrf_token %}
-                <button class="sidebar-signout" type="submit" title="Sign out">
-                    <i class="bi bi-box-arrow-right nav-icon" aria-hidden="true"></i>
-                    <span class="nav-label">Sign out</span>
+                <button class="sidebar-signout" type="submit" title="Sign out" aria-label="Sign out">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span class="visually-hidden">Sign out</span>
                 </button>
             </form>
         </div>

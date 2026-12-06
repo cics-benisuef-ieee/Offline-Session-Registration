@@ -229,10 +229,7 @@ textarea {
   padding: 0.6rem 0.75rem;
 }
 
-.sidebar-user .sidebar-theme-toggle {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 0.4rem 0.75rem;
-}
+
 
 .sidebar-toggle,
 .sidebar-theme-toggle {
@@ -362,9 +359,12 @@ textarea {
 
 .sidebar-user-actions {
   display: flex;
-  flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+.sidebar-signout-form {
+  flex: 0 0 auto;
 }
 
 .sidebar-user-name {
@@ -403,27 +403,59 @@ textarea {
   white-space: nowrap;
 }
 
-.sidebar-signout {
+.sidebar-signout,
+.sidebar-user .sidebar-theme-toggle {
   align-items: center;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 0.6rem;
   color: var(--white);
   display: inline-flex;
-  font-size: 0.875rem;
-  font-weight: 600;
-  gap: 0.75rem;
-  justify-content: flex-start;
+  font-size: 1rem;
+  height: 2.5rem;
+  justify-content: center;
   margin-top: 0;
   min-height: 2.5rem;
-  padding: 0.4rem 0.75rem;
-  transition: background-color 0.15s ease, gap 220ms ease;
-  width: 100%;
+  padding: 0;
+  position: relative;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  width: 2.5rem;
 }
 
 .sidebar-signout:hover,
-.sidebar-signout:focus {
+.sidebar-signout:focus,
+.sidebar-user .sidebar-theme-toggle:hover,
+.sidebar-user .sidebar-theme-toggle:focus {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-signout::after,
+.sidebar-user .sidebar-theme-toggle::after {
+  background: rgba(0, 40, 85, 0.96);
+  border-radius: 0.45rem;
+  bottom: calc(100% + 0.55rem);
+  color: #fff;
+  content: attr(title);
+  font-size: 0.72rem;
+  font-weight: 600;
+  left: 50%;
+  line-height: 1.2;
+  opacity: 0;
+  padding: 0.3rem 0.5rem;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.sidebar-signout:hover::after,
+.sidebar-signout:focus-visible::after,
+.sidebar-user .sidebar-theme-toggle:hover::after,
+.sidebar-user .sidebar-theme-toggle:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .mobile-topbar {
@@ -510,9 +542,7 @@ textarea {
   }
 
   .sidebar-collapsed .sidebar-nav .nav-link,
-  .sidebar-collapsed .sidebar-toggle,
-  .sidebar-collapsed .sidebar-theme-toggle,
-  .sidebar-collapsed .sidebar-signout {
+  .sidebar-collapsed .sidebar-toggle {
     gap: 0.75rem;
   }
 }

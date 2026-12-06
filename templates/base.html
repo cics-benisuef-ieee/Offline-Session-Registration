@@ -122,6 +122,12 @@
       }
       var label = btn.querySelector(".nav-label");
       if (label) label.textContent = dark ? "Light mode" : "Dark mode";
+      var hidden = btn.querySelector(".visually-hidden");
+      if (hidden) hidden.textContent = dark ? "Light mode" : "Dark mode";
+      if (btn.classList.contains("sidebar-theme-toggle")) {
+        btn.setAttribute("title", dark ? "Light mode" : "Dark mode");
+        btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      }
     });
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", dark ? "#0f1a24" : "#002855");
